@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AI Grading Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to br, #f0f4ff, #e0e7ff);
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar-brand { font-size: 24px; font-weight: bold; }
+        .navbar-user { display: flex; align-items: center; gap: 15px; }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .logout-btn:hover { background: rgba(255,255,255,0.3); }
+
+        .container { max-width: 1400px; margin: 30px auto; padding: 0 20px; }
+        
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .page-title { font-size: 32px; color: #333; font-weight: 600; }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .evaluations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+        }
+        
+        .eval-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .eval-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        .eval-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .eval-meta {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            color: #666;
+            font-size: 14px;
+        }
+        .eval-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .eval-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn-secondary {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+        .btn-danger {
+            padding: 10px 15px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-danger:hover { background: #dc2626; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 15px;
+        }
+        .empty-icon { font-size: 64px; margin-bottom: 20px; }
+        .empty-text { font-size: 18px; color: #666; margin-bottom: 20px; }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-textarea { resize: vertical; min-height: 100px; }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+        .btn-cancel {
+            flex: 1;
+            padding: 12px;
+            background: #e5e7eb;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-submit {
+            flex: 2;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">🎓 AI Grading Assistant</div>
+        <div class="navbar-user">
+            <span id="userName">Loading...</span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">My Evaluations</h1>
+            <button class="btn-primary" onclick="openNewEvaluationModal()">
+                ➕ New Evaluation
+            </button>
+        </div>
+
+        <div id="evaluationsContainer" class="evaluations-grid"></div>
+    </div>
+
+    <!-- New Evaluation Modal -->
+    <div id="newEvaluationModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-header">Create New Evaluation</h2>
+            <form id="newEvaluationForm">
+                <div class="form-group">
+                    <label class="form-label">Evaluation Title *</label>
+                    <input type="text" class="form-input" id="evalTitle" placeholder="e.g., CS101 Midterm 2024" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description (Optional)</label>
+                    <textarea class="form-textarea" id="evalDescription" rows="3" placeholder="Brief description..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal('newEvaluationModal')">Cancel</button>
+                    <button type="submit" class="btn-submit">Create & Continue</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        let currentUser = null;
+        let evaluations = [];
+
+        // Check authentication
+        window.addEventListener('load', async () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/verify`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!response.ok) throw new Error('Invalid token');
+                
+                currentUser = JSON.parse(localStorage.getItem('user'));
+                document.getElementById('userName').textContent = currentUser.name || currentUser.email;
+                
+                await loadEvaluations();
+            } catch (error) {
+                localStorage.clear();
+                window.location.href = 'login.html';
+            }
+        });
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        async function loadEvaluations() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/evaluations`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                evaluations = await response.json();
+                renderEvaluations();
+            } catch (error) {
+                console.error('Failed to load evaluations:', error);
+            }
+        }
+
+        function renderEvaluations() {
+            const container = document.getElementById('evaluationsContainer');
+            
+            if (evaluations.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📋</div>
+                        <div class="empty-text">No evaluations yet</div>
+                        <p style="color: #999; margin-bottom: 20px;">Create your first evaluation to get started</p>
+                        <button class="btn-primary" onclick="openNewEvaluationModal()">➕ Create Evaluation</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = evaluations.map(eval => {
+                const progress = eval.student_count > 0 
+                    ? Math.round((eval.graded_count / (eval.student_count * eval.question_count)) * 100) 
+                    : 0;
+                
+                return `
+                    <div class="eval-card">
+                        <div class="eval-title">${eval.title}</div>
+                        <div class="eval-meta">
+                            <div class="eval-meta-item">
+                                <span>📝</span>
+                                <span>${eval.question_count} questions</span>
+                            </div>
+                            <div class="eval-meta-item">
+                                <span>👥</span>
+                                <span>${eval.student_count} students</span>
+                            </div>
+                        </div>
+                        ${eval.description ? `<p style="color: #666; font-size: 14px; margin-bottom: 10px;">${eval.description}</p>` : ''}
+                        <div style="color: #999; font-size: 12px;">
+                            Created: ${new Date(eval.created_at).toLocaleDateString()}
+                        </div>
+                        ${eval.student_count > 0 ? `
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${progress}%"></div>
+                            </div>
+                            <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                                Progress: ${progress}%
+                            </div>
+                        ` : ''}
+                        <div class="eval-actions">
+                            <button class="btn-secondary" onclick="openEvaluation(${eval.id})">
+                                ${eval.question_count === 0 ? 'Setup' : eval.student_count === 0 ? 'Add Students' : 'Continue'}
+                            </button>
+                            ${eval.student_count > 0 ? `
+                                <button class="btn-secondary" onclick="viewResults(${eval.id})">Results</button>
+                            ` : ''}
+                            <button class="btn-danger" onclick="deleteEvaluation(${eval.id})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openNewEvaluationModal() {
+            document.getElementById('newEvaluationModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        document.getElementById('newEvaluationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const title = document.getElementById('evalTitle').value;
+            const description = document.getElementById('evalDescription').value;
+
+            try {
+                const token = localStorage.getItem('token');
+                console.log('Creating evaluation:', { title, description });
+                console.log('Token:', token ? 'Present' : 'Missing');
+                
+                const response = await fetch(`${API_URL}/evaluations`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ title, description })
+                });
+
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (response.ok) {
+                    closeModal('newEvaluationModal');
+                    document.getElementById('newEvaluationForm').reset();
+                    
+                    // Redirect to setup page
+                    window.location.href = `evaluation-setup.html?id=${data.id}`;
+                } else {
+                    alert(`Failed to create evaluation: ${data.error || response.statusText}`);
+                }
+            } catch (error) {
+                alert(`Error creating evaluation: ${error.message}`);
+                console.error('Full error:', error);
+            }
+        });
+
+        function openEvaluation(id) {
+            window.location.href = `evaluation-setup.html?id=${id}`;
+        }
+
+        function viewResults(id) {
+            window.location.href = `evaluation-results.html?id=${id}`;
+        }
+
+        async function deleteEvaluation(id) {
+            if (!confirm('Delete this evaluation? This cannot be undone.')) return;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/evaluations/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    await loadEvaluations();
+                } else {
+                    alert('Failed to delete evaluation');
+                }
+            } catch (error) {
+                alert('Error deleting evaluation');
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>

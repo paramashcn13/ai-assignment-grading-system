@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade Students - AI Grading Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to br, #f0f4ff, #e0e7ff);
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .container { max-width: 1400px; margin: 30px auto; padding: 0 20px; }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+        .card-header {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .student-selector {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 10px;
+        }
+        .student-dropdown {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .student-dropdown:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .student-info {
+            color: #6b7280;
+            font-size: 14px;
+        }
+        
+        .progress-section {
+            background: #eff6ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        .progress-text {
+            font-size: 14px;
+            color: #1e40af;
+            margin-bottom: 8px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #dbeafe;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+        
+        .questions-preview {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #e5e7eb;
+        }
+        .question-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .question-item:last-child { border-bottom: none; }
+        .question-number {
+            font-weight: 600;
+            color: #667eea;
+            margin-right: 8px;
+        }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+        }
+        .form-textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+        }
+        .form-textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .file-upload {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+        .file-upload:hover {
+            border-color: #667eea;
+            background: #f9fafb;
+        }
+        .file-upload input { display: none; }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .result-card {
+            background: #f0fdf4;
+            border: 2px solid #86efac;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .average-score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #059669;
+        }
+        .grade-letter {
+            font-size: 24px;
+            color: #047857;
+        }
+        .question-grades {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .question-grade-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .question-grade-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 5px;
+        }
+        .question-grade-score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .next-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        .btn-secondary {
+            flex: 1;
+            padding: 12px;
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <button class="back-btn" onclick="goBack()">← Back</button>
+        <h1 id="evalTitle" style="font-size: 20px;">Loading...</h1>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <span>Grade Students</span>
+                <button style="padding: 8px 16px; background: #f3f4f6; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;" onclick="toggleSettings()">
+                    ⚙️ Ollama Settings
+                </button>
+            </div>
+            
+            <!-- Ollama Settings Panel -->
+            <div id="ollamaSettings" style="display: none; background: #f9fafb; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px solid #e5e7eb;">
+                <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 15px; color: #374151;">🤖 Ollama Configuration</h3>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #374151; font-size: 14px;">
+                        Ollama Endpoint
+                    </label>
+                    <input type="text" id="ollamaEndpoint" value="http://localhost:11434/api/generate" 
+                        style="width: 100%; padding: 10px; border: 2px solid #e5e7eb; border-radius: 6px; font-family: monospace; font-size: 13px;">
+                    <p style="font-size: 12px; color: #6b7280; margin-top: 5px;">
+                        Default endpoint for local Ollama installation
+                    </p>
+                </div>
+                
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; font-weight: 600; margin-bottom: 8px; color: #374151; font-size: 14px;">
+                        Model Name
+                    </label>
+                    <input type="text" id="ollamaModel" value="llama3.2" 
+                        style="width: 100%; padding: 10px; border: 2px solid #e5e7eb; border-radius: 6px; font-family: monospace; font-size: 13px;">
+                    <p style="font-size: 12px; color: #6b7280; margin-top: 5px;">
+                        Available models: llama3.2, llama2, mistral, etc. (Run: ollama list)
+                    </p>
+                </div>
+                
+                <button onclick="testOllamaConnection()" style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                    🔌 Test Connection
+                </button>
+                
+                <div id="connectionStatus" style="margin-top: 15px; padding: 12px; border-radius: 6px; display: none;"></div>
+                
+                <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin-top: 15px; border-left: 4px solid #f59e0b;">
+                    <p style="font-size: 13px; color: #92400e; margin-bottom: 8px;">
+                        <strong>⚠️ Make sure Ollama is running:</strong>
+                    </p>
+                    <code style="background: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; display: block; color: #1f2937;">
+                        ollama run llama3.2
+                    </code>
+                    <p style="font-size: 12px; color: #92400e; margin-top: 8px;">
+                        If Ollama is not installed, download from: <a href="https://ollama.ai" target="_blank" style="color: #2563eb; text-decoration: underline;">ollama.ai</a>
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Progress -->
+            <div class="progress-section">
+                <div class="progress-text">
+                    <strong id="progressText">0 / 0 students graded</strong>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Student Selector -->
+            <div class="student-selector">
+                <div style="flex: 1;">
+                    <label class="form-label">Select Student</label>
+                    <select class="student-dropdown" id="studentSelect" onchange="selectStudent()">
+                        <option value="">Choose a student...</option>
+                    </select>
+                </div>
+                <div class="student-info" id="studentInfo"></div>
+            </div>
+
+            <!-- Questions Preview -->
+            <div id="questionsPreview" class="questions-preview" style="display: none;">
+                <strong style="display: block; margin-bottom: 10px;">Questions to Answer:</strong>
+                <div id="questionsList"></div>
+            </div>
+
+            <!-- Answer Input -->
+            <div id="answerSection" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label">Upload Student's Answers (Text File)</label>
+                    <div class="file-upload" onclick="document.getElementById('answerFile').click()">
+                        <div style="font-size: 48px; margin-bottom: 10px;">📄</div>
+                        <div style="font-weight: 600;">Click to upload answer file</div>
+                        <div style="font-size: 13px; color: #6b7280; margin-top: 5px;">
+                            One answer per line (.txt file)
+                        </div>
+                        <input type="file" id="answerFile" accept=".txt" onchange="uploadAnswers(event)">
+                    </div>
+                    <p style="font-size: 13px; color: #6b7280;">OR paste answers manually below:</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Student's Answers (One per line)</label>
+                    <textarea class="form-textarea" id="answersText" rows="12" 
+                        placeholder="Answer 1: [First answer here]
+Answer 2: [Second answer here]
+..."></textarea>
+                    <p style="font-size: 13px; color: #6b7280; margin-top: 5px;">
+                        Separate each answer with a new line (must match question order)
+                    </p>
+                </div>
+
+                <button class="btn-primary" id="gradeBtn" onclick="gradeStudent()">
+                    <span id="gradeBtnText">🎯 Grade All Questions</span>
+                </button>
+            </div>
+
+            <!-- Results -->
+            <div id="resultSection" style="display: none;">
+                <div class="result-card">
+                    <div class="result-header">
+                        <div>
+                            <div style="font-size: 18px; font-weight: 600; color: #047857; margin-bottom: 5px;">
+                                Grading Complete!
+                            </div>
+                            <div id="studentName" style="font-size: 16px; color: #6b7280;"></div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="average-score" id="avgScore">--</div>
+                            <div class="grade-letter" id="gradeLetter">Grade: --</div>
+                        </div>
+                    </div>
+                    
+                    <div style="font-weight: 600; margin-bottom: 10px; color: #047857;">
+                        Individual Question Scores:
+                    </div>
+                    <div class="question-grades" id="questionGrades"></div>
+                </div>
+
+                <div class="next-actions">
+                    <button class="btn-secondary" onclick="viewDetailedResults()">
+                        📊 View Detailed Feedback
+                    </button>
+                    <button class="btn-primary" style="flex: 2;" onclick="nextStudent()">
+                        Next Student →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const urlParams = new URLSearchParams(window.location.search);
+        const evalId = urlParams.get('id');
+        
+        let evaluation = null;
+        let students = [];
+        let questions = [];
+        let currentStudentId = null;
+        let gradedStudents = new Set();
+        let ollamaEndpoint = 'http://localhost:11434/api/generate';
+        let ollamaModel = 'llama3.2';
+
+        window.addEventListener('load', async () => {
+            if (!evalId) {
+                alert('No evaluation ID');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            await loadEvaluation();
+        });
+
+        function toggleSettings() {
+            const panel = document.getElementById('ollamaSettings');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function testOllamaConnection() {
+            const statusDiv = document.getElementById('connectionStatus');
+            statusDiv.style.display = 'block';
+            statusDiv.style.background = '#dbeafe';
+            statusDiv.style.color = '#1e40af';
+            statusDiv.innerHTML = '🔄 Testing connection...';
+
+            ollamaEndpoint = document.getElementById('ollamaEndpoint').value;
+            ollamaModel = document.getElementById('ollamaModel').value;
+
+            try {
+                const response = await fetch(ollamaEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: ollamaModel,
+                        prompt: 'Hello',
+                        stream: false,
+                        options: { num_predict: 10 }
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    statusDiv.style.background = '#d1fae5';
+                    statusDiv.style.color = '#059669';
+                    statusDiv.innerHTML = `✅ <strong>Connection successful!</strong><br>Model: ${ollamaModel}<br>Response: OK`;
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                statusDiv.style.background = '#fee2e2';
+                statusDiv.style.color = '#dc2626';
+                statusDiv.innerHTML = `❌ <strong>Connection failed!</strong><br>${error.message}<br><br>Make sure Ollama is running: <code style="background: white; padding: 2px 6px; border-radius: 3px;">ollama run ${ollamaModel}</code>`;
+            }
+        }
+
+        async function loadEvaluation() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/evaluations/${evalId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                evaluation = await response.json();
+                
+                document.getElementById('evalTitle').textContent = evaluation.title;
+                students = evaluation.students || [];
+                questions = evaluation.questions || [];
+                
+                populateStudentDropdown();
+                displayQuestions();
+                updateProgress();
+            } catch (error) {
+                console.error('Failed to load:', error);
+                alert('Failed to load evaluation');
+            }
+        }
+
+        function populateStudentDropdown() {
+            const select = document.getElementById('studentSelect');
+            select.innerHTML = '<option value="">Choose a student...</option>' +
+                students.map(s => `
+                    <option value="${s.id}">${s.student_name} (Roll: ${s.roll_number})</option>
+                `).join('');
+        }
+
+        function displayQuestions() {
+            const container = document.getElementById('questionsList');
+            container.innerHTML = questions.map(q => `
+                <div class="question-item">
+                    <span class="question-number">Q${q.question_number}:</span>
+                    <span>${q.question_text}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectStudent() {
+            const select = document.getElementById('studentSelect');
+            currentStudentId = select.value;
+            
+            if (!currentStudentId) {
+                document.getElementById('answerSection').style.display = 'none';
+                document.getElementById('resultSection').style.display = 'none';
+                document.getElementById('questionsPreview').style.display = 'none';
+                return;
+            }
+
+            const student = students.find(s => s.id == currentStudentId);
+            document.getElementById('studentInfo').textContent = `Roll: ${student.roll_number}`;
+            document.getElementById('questionsPreview').style.display = 'block';
+            document.getElementById('answerSection').style.display = 'block';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('answersText').value = '';
+        }
+
+        function uploadAnswers(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('answersText').value = e.target.result;
+            };
+            reader.readAsText(file);
+        }
+
+        async function gradeStudent() {
+            const answersText = document.getElementById('answersText').value.trim();
+            if (!answersText) {
+                alert('Please enter student answers');
+                return;
+            }
+
+            // Parse answers by line
+            const answers = answersText.split('\n')
+                .map(a => a.trim())
+                .filter(a => a.length > 0);
+
+            if (answers.length !== questions.length) {
+                if (!confirm(`Found ${answers.length} answers but ${questions.length} questions. Continue anyway?`)) {
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('gradeBtn');
+            const btnText = document.getElementById('gradeBtnText');
+            btn.disabled = true;
+            btnText.innerHTML = '<div class="spinner"></div> Grading...';
+
+            try {
+                // Simulate AI grading (replace with real AI call)
+                const grades = await gradeAllQuestions(answers);
+                
+                // Save to backend
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/evaluations/${evalId}/students/${currentStudentId}/grade`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ grades })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    displayResults(grades, result.average_score);
+                    gradedStudents.add(parseInt(currentStudentId));
+                    updateProgress();
+                } else {
+                    alert('Failed to save grades');
+                }
+            } catch (error) {
+                alert('Error grading: ' + error.message);
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = '🎯 Grade All Questions';
+            }
+        }
+
+        async function gradeAllQuestions(answers) {
+            const grades = [];
+            
+            // Grade each question using Ollama
+            for (let i = 0; i < questions.length; i++) {
+                const question = questions[i];
+                const answer = answers[i] || "No answer provided";
+                
+                try {
+                    const grade = await gradeWithOllama(question, answer);
+                    grades.push({
+                        question_id: question.id,
+                        score: grade.score,
+                        grade: grade.grade,
+                        feedback: grade.feedback
+                    });
+                } catch (error) {
+                    console.error(`Failed to grade Q${i+1}:`, error);
+                    // Fallback if grading fails
+                    grades.push({
+                        question_id: question.id,
+                        score: 0,
+                        grade: 'F',
+                        feedback: {
+                            strengths: ["Unable to grade"],
+                            improvements: ["Error occurred during grading"],
+                            overall: "Grading failed - please try again"
+                        }
+                    });
+                }
+            }
+            
+            return grades;
+        }
+
+        async function gradeWithOllama(question, answer) {
+            // Update endpoint and model from settings
+            ollamaEndpoint = document.getElementById('ollamaEndpoint').value;
+            ollamaModel = document.getElementById('ollamaModel').value;
+
+            const prompt = `You are an expert college professor grading a student's answer. 
+
+QUESTION: ${question.question_text}
+
+GRADING RUBRIC: ${question.rubric || 'Standard college-level grading: Content accuracy (40%), Critical thinking (30%), Clarity (20%), Examples (10%)'}
+
+STUDENT ANSWER: ${answer}
+
+Grade this answer and provide detailed feedback. Respond ONLY with a JSON object in this exact format (no other text):
+{
+  "score": <number 0-100>,
+  "grade": "<letter A-F>",
+  "feedback": {
+    "strengths": ["point 1", "point 2", "point 3"],
+    "improvements": ["point 1", "point 2", "point 3"],
+    "overall": "2-3 sentence summary"
+  }
+}`;
+
+            const response = await fetch(ollamaEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: ollamaModel,
+                    prompt: prompt,
+                    stream: false,
+                    options: {
+                        temperature: 0.7,
+                        num_predict: 500
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error('Ollama API request failed');
+            }
+
+            const data = await response.json();
+            const responseText = data.response;
+
+            // Extract JSON from response
+            const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) {
+                throw new Error('Invalid response format from Ollama');
+            }
+
+            const gradeData = JSON.parse(jsonMatch[0]);
+            
+            // Validate the response has required fields
+            if (!gradeData.score || !gradeData.grade || !gradeData.feedback) {
+                throw new Error('Incomplete grading data from Ollama');
+            }
+
+            return gradeData;
+        }
+
+        function getLetterGrade(score) {
+            if (score >= 90) return 'A';
+            if (score >= 80) return 'B';
+            if (score >= 70) return 'C';
+            if (score >= 60) return 'D';
+            return 'F';
+        }
+
+        function displayResults(grades, avgScore) {
+            const student = students.find(s => s.id == currentStudentId);
+            
+            document.getElementById('answerSection').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'block';
+            document.getElementById('studentName').textContent = student.student_name;
+            document.getElementById('avgScore').textContent = Math.round(avgScore);
+            document.getElementById('gradeLetter').textContent = `Grade: ${getLetterGrade(avgScore)}`;
+            
+            const gradesHtml = grades.map((g, idx) => `
+                <div class="question-grade-box">
+                    <div class="question-grade-label">Q${idx + 1}</div>
+                    <div class="question-grade-score">${g.score}</div>
+                    <div style="font-size: 12px; color: #6b7280; margin-top: 3px;">${g.grade}</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('questionGrades').innerHTML = gradesHtml;
+        }
+
+        function updateProgress() {
+            const total = students.length;
+            const graded = gradedStudents.size;
+            const percent = total > 0 ? (graded / total) * 100 : 0;
+            
+            document.getElementById('progressText').textContent = `${graded} / ${total} students graded`;
+            document.getElementById('progressFill').style.width = `${percent}%`;
+        }
+
+        function nextStudent() {
+            const select = document.getElementById('studentSelect');
+            const currentIndex = select.selectedIndex;
+            
+            if (currentIndex < select.options.length - 1) {
+                select.selectedIndex = currentIndex + 1;
+                selectStudent();
+            } else {
+                if (confirm('All students graded! View results?')) {
+                    viewDetailedResults();
+                }
+            }
+        }
+
+        function viewDetailedResults() {
+            window.location.href = `evaluation-results.html?id=${evalId}`;
+        }
+
+        function goBack() {
+            window.location.href = `evaluation-setup.html?id=${evalId}`;
+        }
+    </script>
+</body>
+</html>

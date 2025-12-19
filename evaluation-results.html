@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Results - AI Grading Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to br, #f0f4ff, #e0e7ff);
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .container { max-width: 1400px; margin: 30px auto; padding: 0 20px; }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        .card-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .export-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .export-btn:hover {
+            background: #059669;
+        }
+        
+        .filter-section {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .filter-input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .filter-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .results-table th {
+            background: #f9fafb;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+        }
+        .results-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .results-table tr:hover {
+            background: #f9fafb;
+        }
+        
+        .student-name {
+            font-weight: 600;
+            color: #333;
+        }
+        .roll-number {
+            color: #6b7280;
+            font-size: 13px;
+        }
+        
+        .score-cell {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .grade-cell {
+            font-size: 16px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        .grade-A { background: #d1fae5; color: #059669; }
+        .grade-B { background: #dbeafe; color: #2563eb; }
+        .grade-C { background: #fef3c7; color: #d97706; }
+        .grade-D { background: #fee2e2; color: #dc2626; }
+        .grade-F { background: #fecaca; color: #991b1b; }
+        
+        .view-details-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .view-details-btn:hover {
+            background: #5568d3;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+        
+        /* Modal for detailed feedback */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .close-btn {
+            background: #e5e7eb;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .question-detail {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .question-text {
+            font-weight: 600;
+            color: #374151;
+            flex: 1;
+        }
+        .question-score {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+            margin-left: 15px;
+        }
+        .feedback-section {
+            margin-top: 15px;
+        }
+        .feedback-label {
+            font-weight: 600;
+            color: #6b7280;
+            font-size: 13px;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .feedback-list {
+            list-style: none;
+            padding: 0;
+        }
+        .feedback-list li {
+            padding: 8px 0;
+            color: #374151;
+            font-size: 14px;
+            padding-left: 20px;
+            position: relative;
+        }
+        .feedback-list li:before {
+            content: "•";
+            position: absolute;
+            left: 5px;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <button class="back-btn" onclick="goBack()">← Back to Dashboard</button>
+        <h1 id="evalTitle" style="font-size: 20px;">Loading...</h1>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">📊 Grading Results</h2>
+                <button class="export-btn" onclick="exportToCSV()">
+                    📥 Export to CSV
+                </button>
+            </div>
+
+            <div class="filter-section">
+                <input type="text" class="filter-input" id="searchInput" 
+                    placeholder="Search by student name or roll number..." 
+                    onkeyup="filterResults()">
+                <span id="resultCount" style="color: #6b7280; font-size: 14px;"></span>
+            </div>
+
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+
+    <!-- Detailed Feedback Modal -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span id="modalTitle">Student Details</span>
+                <button class="close-btn" onclick="closeModal()">Close</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const urlParams = new URLSearchParams(window.location.search);
+        const evalId = urlParams.get('id');
+        
+        let evaluation = null;
+        let results = [];
+        let questions = [];
+
+        window.addEventListener('load', async () => {
+            if (!evalId) {
+                alert('No evaluation ID');
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            await loadResults();
+        });
+
+        async function loadResults() {
+            try {
+                const token = localStorage.getItem('token');
+                
+                // Load evaluation details
+                const evalResponse = await fetch(`${API_URL}/evaluations/${evalId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                evaluation = await evalResponse.json();
+                questions = evaluation.questions || [];
+                document.getElementById('evalTitle').textContent = evaluation.title;
+                
+                // Load results
+                const resultsResponse = await fetch(`${API_URL}/evaluations/${evalId}/results`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                results = await resultsResponse.json();
+                
+                renderResults(results);
+            } catch (error) {
+                console.error('Failed to load results:', error);
+                alert('Failed to load results');
+            }
+        }
+
+        function renderResults(data) {
+            const container = document.getElementById('resultsContainer');
+            const resultCount = document.getElementById('resultCount');
+            
+            resultCount.textContent = `${data.length} students`;
+
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 48px; margin-bottom: 15px;">📊</div>
+                        <div style="font-size: 18px; color: #666;">No grades yet</div>
+                        <p style="margin-top: 10px;">Start grading students to see results here</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const hasGrades = data.some(r => r.graded_questions > 0);
+            if (!hasGrades) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 48px; margin-bottom: 15px;">📝</div>
+                        <div style="font-size: 18px; color: #666;">Students added, but not graded yet</div>
+                        <p style="margin-top: 10px;">Go to grading page to start grading</p>
+                        <button class="view-details-btn" style="margin-top: 15px;" 
+                            onclick="window.location.href='grading.html?id=${evalId}'">
+                            Start Grading
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Roll Number</th>
+                            <th style="text-align: center;">Average Score</th>
+                            <th style="text-align: center;">Grade</th>
+                            <th style="text-align: center;">Questions Graded</th>
+                            <th style="text-align: center;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.map(r => {
+                            const avgScore = r.average_score ? Math.round(r.average_score) : '--';
+                            const grade = avgScore !== '--' ? getLetterGrade(avgScore) : '--';
+                            const gradeClass = grade !== '--' ? `grade-${grade}` : '';
+                            
+                            return `
+                                <tr>
+                                    <td>
+                                        <div class="student-name">${r.student_name}</div>
+                                    </td>
+                                    <td>
+                                        <div class="roll-number">${r.roll_number}</div>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <div class="score-cell">${avgScore}</div>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        ${grade !== '--' ? `<span class="grade-cell ${gradeClass}">${grade}</span>` : '--'}
+                                    </td>
+                                    <td style="text-align: center; color: #6b7280;">
+                                        ${r.graded_questions || 0} / ${questions.length}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        ${r.graded_questions > 0 ? `
+                                            <button class="view-details-btn" onclick="viewDetails(${r.student_id})">
+                                                View Details
+                                            </button>
+                                        ` : '<span style="color: #9ca3af;">Not graded</span>'}
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function filterResults() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = results.filter(r => 
+                r.student_name.toLowerCase().includes(searchTerm) ||
+                r.roll_number.toLowerCase().includes(searchTerm)
+            );
+            renderResults(filtered);
+        }
+
+        function getLetterGrade(score) {
+            if (score >= 90) return 'A';
+            if (score >= 80) return 'B';
+            if (score >= 70) return 'C';
+            if (score >= 60) return 'D';
+            return 'F';
+        }
+
+        async function viewDetails(studentId) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_URL}/evaluations/${evalId}/students/${studentId}/grades`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                
+                const student = results.find(r => r.student_id === studentId);
+                showDetailModal(student, data);
+            } catch (error) {
+                alert('Failed to load detailed feedback');
+                console.error(error);
+            }
+        }
+
+        function showDetailModal(student, data) {
+            const modal = document.getElementById('detailModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.textContent = `${student.student_name} - Detailed Feedback`;
+            
+            modalBody.innerHTML = `
+                <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <div style="font-size: 14px; color: #047857; margin-bottom: 5px;">Overall Average</div>
+                    <div style="font-size: 36px; font-weight: bold; color: #059669;">
+                        ${Math.round(data.average_score)}
+                    </div>
+                    <div style="font-size: 18px; color: #047857; margin-top: 5px;">
+                        Grade: ${getLetterGrade(data.average_score)}
+                    </div>
+                </div>
+                
+                ${data.grades.map(g => `
+                    <div class="question-detail">
+                        <div class="question-header">
+                            <div class="question-text">
+                                <strong>Question ${g.question_number}:</strong> ${g.question_text}
+                            </div>
+                            <div class="question-score">${g.score}</div>
+                        </div>
+                        
+                        ${g.feedback ? `
+                            <div class="feedback-section">
+                                <span class="feedback-label">✓ Strengths:</span>
+                                <ul class="feedback-list">
+                                    ${g.feedback.strengths.map(s => `<li>${s}</li>`).join('')}
+                                </ul>
+                            </div>
+                            
+                            <div class="feedback-section">
+                                <span class="feedback-label">⚠ Areas for Improvement:</span>
+                                <ul class="feedback-list">
+                                    ${g.feedback.improvements.map(i => `<li>${i}</li>`).join('')}
+                                </ul>
+                            </div>
+                            
+                            <div class="feedback-section">
+                                <span class="feedback-label">Overall Feedback:</span>
+                                <p style="color: #374151; font-size: 14px; line-height: 1.6; margin-top: 8px;">
+                                    ${g.feedback.overall}
+                                </p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('')}
+            `;
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.remove('active');
+        }
+
+        function exportToCSV() {
+            if (results.length === 0) {
+                alert('No data to export');
+                return;
+            }
+
+            // Create CSV header
+            const questionHeaders = questions.map((q, i) => `Q${i+1}`).join(',');
+            const csv = [
+                ['Student Name', 'Roll Number', 'Average Score', 'Grade', questionHeaders].join(','),
+                ...results.map(r => {
+                    // For now, just export basic info
+                    // In production, you'd fetch individual question scores
+                    const avgScore = r.average_score ? Math.round(r.average_score) : '';
+                    const grade = avgScore ? getLetterGrade(avgScore) : '';
+                    return [
+                        `"${r.student_name}"`,
+                        r.roll_number,
+                        avgScore,
+                        grade,
+                        '' // Placeholder for individual question scores
+                    ].join(',');
+                })
+            ].join('\n');
+
+            // Download
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${evaluation.title.replace(/\s+/g, '_')}_results_${Date.now()}.csv`;
+            a.click();
+        }
+
+        function goBack() {
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+</html>
