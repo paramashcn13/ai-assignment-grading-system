@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>OnlyMarks · AI Grading Assistant</title>
+
+  <!-- Global shared styles -->
+  <link rel="stylesheet" href="global.css">
+
+  <style>
+    /* ===== Page Center Wrapper ===== */
+    .page-center {
+      min-height: calc(100vh - 64px); /* navbar height */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* ===== Auth Wrapper ===== */
+    .auth-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* ===== Heading Section ===== */
+    .auth-heading {
+      text-align: center;
+    }
+
+    .auth-heading h1 {
+      font-size: 34px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .auth-heading span {
+      color: var(--accent);
+    }
+
+    .auth-heading p {
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    /* ===== Card ===== */
+    .auth-card {
+      background: var(--bg2);
+      border-radius: 16px;
+      padding: 42px;
+      width: 100%;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+      text-align: center;
+      transition: background-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .auth-card h2 {
+      font-size: 26px;
+      margin-bottom: 10px;
+    }
+
+    .auth-card p {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 28px;
+    }
+
+    /* ===== Buttons ===== */
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--muted);
+    }
+
+    .btn:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+    }
+
+    .footer {
+      margin-top: 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* ===== Background Image + Blur ===== */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("BG.jpeg");
+      background-size: cover;
+      background-position: center;
+      filter: blur(12px);
+      transform: scale(1.1);
+      opacity: 0.35;
+      z-index: -2;
+      animation: bgZoom 20s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: -1;
+    }
+
+    @keyframes bgZoom {
+      from { transform: scale(1.1); }
+      to { transform: scale(1.15); }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Navbar (single source of truth) -->
+  <nav class="navbar">
+    <div class="nav-title">OnlyMarks</div>
+    <button id="themeToggle" class="nav-btn">🌙</button>
+  </nav>
+
+  <!-- Centered Page Content -->
+  <div class="page-center">
+    <div class="auth-wrapper">
+
+      <!-- Heading -->
+      <div class="auth-heading">
+        <h1>
+          Grading System made easy<br>
+          with <span>OnlyMarks</span>
+        </h1>
+        <p>Fast. Fair. Fully local AI grading.</p>
+      </div>
+
+      <!-- Card -->
+      <div class="auth-card">
+        <h2>AI Grading Assistant</h2>
+        <p>Login or create a new account</p>
+
+        <button class="btn" onclick="location.href='login.html'">
+          Login
+        </button>
+
+        <button class="btn secondary" onclick="location.href='signup.html'">
+          Sign Up
+        </button>
+
+        <div class="footer">
+          2025 © OnlyMarks
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Theme Toggle Script -->
+  <script>
+    const toggleBtn = document.getElementById("themeToggle");
+
+    if (localStorage.getItem("theme") === "light") {
+      document.body.classList.add("light");
+      toggleBtn.textContent = "🌞";
+    }
+
+    toggleBtn.onclick = () => {
+      document.body.classList.toggle("light");
+      const isLight = document.body.classList.contains("light");
+      localStorage.setItem("theme", isLight ? "light" : "dark");
+      toggleBtn.textContent = isLight ? "🌞" : "🌙";
+    };
+  </script>
+
+</body>
+</html>
